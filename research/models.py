@@ -115,3 +115,87 @@ class SurveyResponse(models.Model):
         if self.skill == "other" and self.skill_other:
             label = self.skill_other
         return f"{label} — {self.created_at:%Y-%m-%d %H:%M}"
+
+
+# ---------------------------------------------------------------------------
+# Customer / demand-side survey — separate model on purpose.
+# The skilled-provider survey (above) and this one share almost no fields,
+# so one shared model would mean a pile of always-null columns on either
+# side. Keeping them separate keeps each table clean and easy to analyze.
+# ---------------------------------------------------------------------------
+
+DISCOVERY_EASE_CHOICES = [
+    ("very_easy", "Very easy"),
+    ("easy", "Easy"),
+    ("neutral", "Neither easy nor difficult"),
+    ("difficult", "Difficult"),
+    ("very_difficult", "Very difficult"),
+]
+
+CUSTOMER_YES_NO_UNSURE_CHOICES = [
+    ("yes", "Yes"),
+    ("no", "No"),
+    ("not_sure", "Not sure"),
+]
+
+FUTURE_INTEREST_CHOICES = [
+    ("yes_definitely", "Yes, definitely"),
+    ("maybe", "Maybe"),
+    ("no", "No"),
+]
+
+FOLLOW_UP_CONTACT_CHOICES = [
+    ("yes", "Yes"),
+    ("no", "No"),
+]
+
+
+class CustomerSurveyResponse(models.Model):
+    # --- Section 1: recent experience ------------------------------------
+    services_needed = models.JSONField(default=list)
+    services_needed_other = models.CharField(max_length=80, blank=True)
+    discovery_method = models.JSONField(default=list)
+    discovery_method_other = models.CharField(max_length=80, blank=True)
+
+    # --- Section 2: finding and choosing ----------------------------------
+    discovery_ease = models.CharField(max_length=16, choices=DISCOVERY_EASE_CHOICES)
+    decision_factors = models.JSONField(default=list)
+    decision_factors_other = models.CharField(max_length=80, blank=True)
+
+    # --- Section 3: unmet need & trust -------------------------------------
+    struggled_to_find = models.CharField(
+        max_length=16, choices=CUSTOMER_YES_NO_UNSURE_CHOICES
+    )
+    struggle_reason = models.TextField(max_length=600, blank=True)
+    trust_factors = models.JSONField(default=list)
+    trust_factors_other = models.CharField(max_length=80, blank=True)
+
+    # --- Section 4: hesitation & information --------------------------------
+    hesitated = models.CharField(
+        max_length=16, choices=CUSTOMER_YES_NO_UNSURE_CHOICES
+    )
+    hesitation_reason = models.TextField(max_length=600, blank=True)
+    info_needed = models.JSONField(default=list)
+    info_needed_other = models.CharField(max_length=80, blank=True)
+
+    # --- Section 5: biggest problems ----------------------------------------
+    biggest_frustration = models.TextField(max_length=600)
+    desired_change = models.TextField(max_length=600)
+
+    # --- Section 6: future research -----------------------------------------
+    future_interest = models.CharField(max_length=16, choices=FUTURE_INTEREST_CHOICES)
+    follow_up_contact = models.CharField(
+        max_length=8, choices=FOLLOW_UP_CONTACT_CHOICES
+    )
+    follow_up_name = models.CharField(max_length=120, blank=True)
+    follow_up_phone = models.CharField(max_length=120, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Customer survey response"
+        verbose_name_plural = "Customer survey responses"
+
+    def __str__(self):
+        return f"Customer response — {self.created_at:%Y-%m-%d %H:%M}"
